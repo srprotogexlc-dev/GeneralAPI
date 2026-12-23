@@ -59,6 +59,8 @@ static void ColocarDatosReg(
     Byte_t CONTEXTO_DE_FUNCION
 ) {
     // resetea el nuevo estado de la función
+
+    // casos para los retornos de funcion de la implementación.
     if (CONTEXTO_DE_FUNCION != 0) {
         switch (CONTEXTO_DE_FUNCION)
         {
@@ -71,6 +73,8 @@ static void ColocarDatosReg(
             default:
                 ;
         }
+
+        // casos para los registros de errores del OS.
         switch (CONTEXTO_DE_FUNCION)
         {
             case Especif_CapturarTeclaUTF8         : REG_EntradaSalida.Campo_registros_os.REG_CapturarTeclaUTF8     = ERROR_DE_WINDOWS; break;
@@ -193,6 +197,7 @@ Byte_t CapturarTeclaUTF8(
     #define dinfo   (*INFORMACION_DE_LA_TECLA)
 
     if (INFORMACION_DE_LA_TECLA == NULL) {
+        // Error por parámetro NULL.
         ColocarDatosReg(
             CapturarTeclaUTF8_Error_Puntero_NULL,
             0,
@@ -201,6 +206,8 @@ Byte_t CapturarTeclaUTF8(
         return CapturarTeclaUTF8_Error_Puntero_NULL;
     }
 
+    // inicializamls los campos.
+    // sí, manual.
     dinfo.CARACTER_UNICODE[0] = 0;
     dinfo.CARACTER_UNICODE[1] = 0;
     dinfo.CARACTER_UNICODE[2] = 0;
@@ -220,6 +227,8 @@ Byte_t CapturarTeclaUTF8(
  
 
     DWORD cantidad_leidos = 0;
+
+    // obtenemos la consola de entrada estandar. (Stdin)
     HANDLE consola_de_entrada = GetStdHandle(STD_INPUT_HANDLE);
     if (
         consola_de_entrada == INVALID_HANDLE_VALUE ||
@@ -232,10 +241,13 @@ Byte_t CapturarTeclaUTF8(
         );
         return CapturarTeclaUTF8_Error_GetStdHandle_Consola_Salida;
     }
+    // estructura de entrada:
     INPUT_RECORD evento = {0};
 
+    // estructura especifica de entrada de teclado:
     KEY_EVENT_RECORD* tecla = NULL;
 
+    // bucle infinito:
     while (1) {
         if (
             ReadConsoleInputW(
