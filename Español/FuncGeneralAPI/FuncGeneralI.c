@@ -1,4 +1,5 @@
 #include "FuncGeneral.h"
+#include <math.h>
 
 U16 LeerBit(
     Byte_t BYTE,
@@ -38,7 +39,7 @@ Byte_t EscribirBit(
 
 
 Byte_t SacarDirectorioActual(
-    char  *UBICACION_ACTUAL_DE_ESTE_ARCHIVO_entrada,
+    const char  *UBICACION_ACTUAL_DE_ESTE_ARCHIVO_entrada,
     char  *UBICACION_MODIFICADA_resultado,
     size_t LONGITUD_DEL_BUFFER_DE_RESULTADO,
     Bool_t DEJAR_BARRA_INVERTIDA
@@ -284,8 +285,8 @@ Byte_t ComprobarListaDeTexto(
 
 
 U16 CompararBuffers(
-    void   *BUFFER_A,
-    void   *BUFFER_B,
+    const void   *BUFFER_A,
+    const void   *BUFFER_B,
     size_t  LONGITUD_DEL_BUFFER_A,
     size_t  LONGITUD_DEL_BUFFER_B,
     Bool_t  LA_LONGITUD_DETERMINA_EL_RESULTADO
@@ -476,8 +477,8 @@ Byte_t InvertirBuffer(
 // TODO: continuar...
 
 U16 BuscarEnBuffer(
-    void *BUFFER,
-    void *ELEMENTO,
+    const void *BUFFER,
+    const void *ELEMENTO,
     size_t LONGITUD_DEL_BUFFER,
     size_t LONGITUD_DEL_ELEMENTO,
     size_t POSICION_DE_BUSQUEDA_O_CERO,
@@ -486,7 +487,7 @@ U16 BuscarEnBuffer(
     if (BUFFER == NULL || ELEMENTO == NULL) 
         return BuscarEnBuffer_Error_Puntero_Buffer_O_Elemento_NULL;
     if (LONGITUD_DEL_BUFFER == 0 || LONGITUD_DEL_ELEMENTO == 0) 
-        return BuscarEnBuffer_Error_Longitud_Buffer_O_Elemento_NULL;
+        return BuscarEnBuffer_Error_Longitud_Buffer_O_Elemento_Cero;
     if (POSICION_DE_BUSQUEDA_O_CERO > LONGITUD_DEL_BUFFER)
         return BuscarEnBuffer_Error_Posicion_De_Busqueda_Mayor_A_Longitud_Buffer;
     if (LONGITUD_DEL_ELEMENTO >= LONGITUD_DEL_BUFFER)
@@ -503,8 +504,8 @@ U16 BuscarEnBuffer(
     // 0x1122 == 2 byte
     // Limite = 6-2 = 4 
 
-    Byte_t *BufferB = BUFFER;
-    Byte_t *ElementoB = ELEMENTO;
+    const Byte_t *BufferB = BUFFER;
+    const Byte_t *ElementoB = ELEMENTO;
     Bool_t Iguales = No;
 
     while (UbByte <= LONGITUD_DEL_BUFFER-LONGITUD_DEL_ELEMENTO) {
@@ -840,5 +841,450 @@ Byte_t DesplazarBuffer(
         }
     }
     
+    return 0;
+}
+
+
+/*----------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
+
+
+Byte_t ConcatenarBuffers(
+    void *BUFFER_PRINCIPAL,
+    const void *BUFFER_CONCATENAR,
+    size_t LONGITUD_DEL_BUFFER_PRINCIPAL,
+    size_t LONGITUD_DEL_BUFFER_CONCATENAR,
+    size_t INDICE_DE_CONCATENACION,
+    Bool_t FORZAR_CONCATENACION
+) {
+    if (
+        BUFFER_PRINCIPAL == NULL ||
+        BUFFER_CONCATENAR == NULL
+    ) {return ConcatenarBuffers_Error_Puntero_Principal_O_Concatenar_NULL;}
+    if (
+        LONGITUD_DEL_BUFFER_CONCATENAR == 0 || 
+        LONGITUD_DEL_BUFFER_PRINCIPAL == 0
+    ) {
+        return ConcatenarBuffers_Error_Longitud_Principal_O_Concatenar_Cero;
+    }
+    if (INDICE_DE_CONCATENACION == 0) {
+        return ConcatenarBuffers_Error_Indice_De_Concatenacion_Cero;
+    }
+    if (INDICE_DE_CONCATENACION >= LONGITUD_DEL_BUFFER_PRINCIPAL) {
+        return CompararBuffers_Error_Ubicacion_Igual_O_Mayor_A_Longitud_Principal;
+    }
+    if (
+        (
+            (LONGITUD_DEL_BUFFER_PRINCIPAL-INDICE_DE_CONCATENACION) 
+            > 
+            LONGITUD_DEL_BUFFER_CONCATENAR
+        )
+        &&
+        FORZAR_CONCATENACION == No
+    ) {
+        return ConcatenarBuffers_Error_Espacio_Insuficiente;
+    }
+
+    size_t i = 0;
+    while (
+        ((i+INDICE_DE_CONCATENACION) < LONGITUD_DEL_BUFFER_PRINCIPAL) &&
+        i < LONGITUD_DEL_BUFFER_CONCATENAR
+    ) {
+        ((Byte_t*)BUFFER_PRINCIPAL)[i+INDICE_DE_CONCATENACION] = ((const Byte_t*)BUFFER_CONCATENAR)[i];
+        ++i;
+    }
+
+    return 0;
+}
+
+
+/*----------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
+
+
+Byte_t LlenarBuffer(
+    void *BUFFER,
+    const void *PUNTERO__ELEMENTO,
+    size_t  LONGITUD_DEL_BUFFER,
+    size_t  LONGITUD_DEL_ELEMENTO,
+    Bool_t  FORZAR_LLENADO
+) {
+    if (BUFFER == NULL || PUNTERO__ELEMENTO == NULL) {
+        return LlenarBuffer_Error_Puntero_Buffer_O_Elemento_NULL;
+    }
+    if (
+        LONGITUD_DEL_BUFFER == 0 ||
+        LONGITUD_DEL_ELEMENTO == 0
+    ) {
+        return LlenarBuffer_Error_Longitud_Buffer_O_Elemento_Cero;
+    }
+    if (FORZAR_LLENADO == No) {
+        if((LONGITUD_DEL_BUFFER%LONGITUD_DEL_ELEMENTO) != 0) {
+            return LlenarBuffer_Error_Operacion_Invalida;
+        }
+    }
+    size_t i = 0;
+    while (i < LONGITUD_DEL_BUFFER) {
+        if (LONGITUD_DEL_ELEMENTO == 1) {
+            ((Byte_t*)BUFFER)[i] = *((Byte_t*)PUNTERO__ELEMENTO);
+        } else {
+            size_t i2 = 0;
+            while (
+                i2 < LONGITUD_DEL_ELEMENTO &&
+                (i+i2) < LONGITUD_DEL_BUFFER
+            ) {
+                ((Byte_t*)BUFFER)[i+i2] = ((Byte_t*)PUNTERO__ELEMENTO)[i2];
+                ++i2; 
+            }
+        }
+        LONGITUD_DEL_BUFFER += LONGITUD_DEL_ELEMENTO;
+    }
+
+    return 0;
+}
+
+
+/*----------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
+
+
+Byte_t IntercambiarBuffers(
+    void *BUFFER_A,
+    void *BUFFER_B,
+    size_t LONGITUD_DEL_BUFFER_A,
+    size_t LONGITUD_DEL_BUFFER_B
+    // no permite representacion: representacion regida a Byte_t
+) {
+    if (
+        BUFFER_A == NULL ||
+        BUFFER_B == NULL
+    ) {
+        return IntercambiarBuffers_Error_BufA_O_BufB_NULL;
+    }
+    if (
+        LONGITUD_DEL_BUFFER_A == 0 ||
+        LONGITUD_DEL_BUFFER_B == 0
+    ) {
+        return IntercambiarBuffers_Error_LongA_O_LongB_Cero;
+    }
+    if (
+        LONGITUD_DEL_BUFFER_A != LONGITUD_DEL_BUFFER_B
+    ) {
+        return IntercambiarBuffers_Error_LongAB_No_Iguales;
+    }
+
+    size_t i = 0;
+    while (i < LONGITUD_DEL_BUFFER_A) {
+        Byte_t tmp = ((Byte_t*)BUFFER_A)[i];
+        ((Byte_t*)BUFFER_A)[i] = ((Byte_t*)BUFFER_B)[i];
+        ((Byte_t*)BUFFER_B)[i] = tmp;
+        ++i;
+    }
+
+    return 0;
+}
+
+
+/*----------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
+
+
+Byte_t TextoNumeroConversion(
+    TIPONUM_PARAMs NUMERO, // estructura con U32, S32 y float
+    char TEXTO_C[20],
+    U8 BANDERA_OP
+) {
+    if (TEXTO_C == NULL) {
+        return TextoNumeroConversion_Error_Puntero_Texto_NULL;
+    }
+
+    if (BANDERA_OP == BANDERA_OP__U32) {
+        if (NUMERO.u32 < 10) {
+            switch (NUMERO.u32) {
+                case 0: TEXTO_C[0] = '0'; break;
+                case 1: TEXTO_C[0] = '1'; break;
+                case 2: TEXTO_C[0] = '2'; break;
+                case 3: TEXTO_C[0] = '3'; break;
+                case 4: TEXTO_C[0] = '4'; break;
+                case 5: TEXTO_C[0] = '5'; break;
+                case 6: TEXTO_C[0] = '6'; break;
+                case 7: TEXTO_C[0] = '7'; break;
+                case 8: TEXTO_C[0] = '8'; break;
+                case 9: TEXTO_C[0] = '9'; break;
+            }
+            TEXTO_C[1] = '\0';
+        } else {
+            char texto[12] = {0};
+            size_t i = 11;
+            do {
+                texto[i] = '0'+((NUMERO.u32)%10);
+
+                NUMERO.u32 /= 10;
+
+                --i;
+            } while (NUMERO.u32 != 0);
+
+            size_t i2 = 0;
+            ++i;
+            while (i < 12) {
+                TEXTO_C[i2] = texto[i];
+                ++i;
+                ++i2;
+            }
+            TEXTO_C[i2] = '\0';
+        }
+    } else if (BANDERA_OP == BANDERA_OP__I32) {
+        size_t i = 11;
+        size_t i2 = 0;
+        U32 num = (U32)(NUMERO.i32);
+        Bool_t es_negativo = No;
+        char texto[12] = {0};
+
+        if (NUMERO.i32 < 0) {
+            es_negativo = Si;
+            num = 0u - num;
+        }
+
+        do {
+            texto[i] = '0'+(num%10);
+
+            num /= 10;
+
+            --i;
+        } while (num != 0);
+        
+
+        if (es_negativo == Si) {
+            texto[i] = '-';
+        }
+
+        while (i < 12) {
+            TEXTO_C[i2] = texto[i];
+            ++i;
+            ++i2;
+        }
+        TEXTO_C[i2] = '\0';
+    } else if (BANDERA_OP == BANDERA_OP__FLOAT) {
+        if (NUMERO.Float == 0.0f) {
+            if (signbit(NUMERO.Float)) {
+                TEXTO_C[0] = '-';
+                TEXTO_C[1] = '0';
+                TEXTO_C[2] = '.';
+                TEXTO_C[3] = '0';
+                TEXTO_C[4] = '\0';
+            } else {
+                TEXTO_C[0] = '+';
+                TEXTO_C[1] = '0';
+                TEXTO_C[2] = '.';
+                TEXTO_C[3] = '0';
+                TEXTO_C[4] = '\0';
+            }
+        } else if (isinf(NUMERO.Float)) {
+            if (NUMERO.Float > 0.0) {
+                TEXTO_C[0] = '+';
+                TEXTO_C[1] = 'I';
+                TEXTO_C[2] = 'N';
+                TEXTO_C[3] = 'F';
+                TEXTO_C[4] = '\0';
+            } else {
+                TEXTO_C[0] = '-';
+                TEXTO_C[1] = 'I';
+                TEXTO_C[2] = 'N';
+                TEXTO_C[3] = 'F';
+                TEXTO_C[4] = '\0';
+            }
+        } else if (isnan(NUMERO.Float)) {
+            TEXTO_C[0] = 'N';
+            TEXTO_C[1] = 'A';
+            TEXTO_C[2] = 'N';
+            TEXTO_C[3] = '\0';
+        } else {
+            size_t i = 19;
+            Bool_t es_negativo = No;
+            char texto[20] = {0};
+            if (NUMERO.Float < 0.0) {
+                es_negativo = Si;
+                NUMERO.Float *= -1.0;
+            }
+            U32 Ent = 0;
+            if ((double)(NUMERO.Float) >= (double)UINT32_MAX) {
+                Ent = UINT32_MAX;
+            } else {
+                Ent = (U32)(NUMERO.Float);
+            }
+            float Dec = (NUMERO.Float)-((float)Ent);
+
+            do {
+                texto[i] = '0'+(Ent%10);
+
+                Ent /= 10;
+
+                --i;
+            } while (Ent != 0);
+
+            texto[i] = '.';
+            --i;
+
+            do {
+                Dec *= 10;
+
+                U32 PEnt = 0;
+                if (Dec >= 1.0) {
+                    PEnt = (U32)Dec;
+                    texto[i] = '0'+PEnt;
+                } else {
+                    texto[i] = '0';
+                }
+
+                Dec -= PEnt;
+
+                --i;
+            } while (Dec != 0.0 && i > 2);
+
+            if (es_negativo == Si) {
+                texto[i] = '-';
+            }
+            
+            
+            size_t i2 = 0;
+            while (i < 20) {
+                TEXTO_C[i2] = texto[i];
+                ++i;
+                ++i2;
+            }
+            TEXTO_C[i2] = '\0';
+        }
+    } else {
+        return TextoNumeroConversion_Error_Parametro_BANDERA_OP_Invalido;
+    }
+
+    return 0;
+}
+
+
+/*----------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
+
+
+size_t LongitudDeTexto(
+    const char *TEXTO_C
+) {
+    if (TEXTO_C == NULL) {
+        return 0;
+    }
+    size_t i = 0;
+    while (TEXTO_C[i] != '\0') {++i;}
+    return i;
+}
+
+
+/*----------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
+
+
+Byte_t TextoMinusMayusConversion(
+    char *TEXTO_C,
+    Bool_t CONVERSION_A_MAYUSCULAS
+) {
+    if (TEXTO_C == NULL) {
+        return TextoMinusMayusConversion_Error_Puntero_NULL;
+    }
+    size_t i = 0;
+    if (CONVERSION_A_MAYUSCULAS == No) {
+        while (TEXTO_C[i] != '\0') {
+            if ((TEXTO_C[i]&0x80) == 0x00) {
+                if (TEXTO_C[i] >= 'A' && TEXTO_C[i] <= 'Z') {
+                    TEXTO_C[i] += 32;
+                }
+            } else if (TEXTO_C[i] == 0xC3) {
+                if (TEXTO_C[i+1] == '\0') {
+                    return TextoMinusMayusConversion_Error_Conversion_Incompleta;
+                } else {
+                    ++i;
+    
+                    switch (TEXTO_C[i])
+                    {
+                        case 0x81:case 0x89:
+                        case 0x8D:case 0x93:
+                        case 0x9A:case 0x91:
+                        TEXTO_C[i] += 32;
+                        break;
+                    }
+                }
+            }
+        }
+    } else {
+        while (TEXTO_C[i] != '\0') {
+            if ((TEXTO_C[i]&0x80) == 0x00) {
+                if (TEXTO_C[i] >= 'a' && TEXTO_C[i] <= 'z') {
+                    TEXTO_C[i] -= 32;
+                }
+            } else if (TEXTO_C[i] == 0xC3) {
+                if (TEXTO_C[i+1] == '\0') {
+                    return TextoMinusMayusConversion_Error_Conversion_Incompleta;
+                } else {
+                    ++i;
+    
+                    switch (TEXTO_C[i])
+                    {
+                        case (0x81+32):case (0x89+32):
+                        case (0x8D+32):case (0x93+32):
+                        case (0x9A+32):case (0x91+32):
+                        TEXTO_C[i] -= 32;
+                        break;
+                    }
+                }
+            }
+        }
+        ++i;
+    }
+
+    return 0;
+}
+
+
+/*----------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
+
+
+Byte_t ConcatenarTexto(
+    char *TEXTO_C_DESTINO,
+    const char *TEXTO_C_CONCATENACION,
+    size_t LONGITUD_DESTINO_BYTE
+) {
+    if (
+        TEXTO_C_DESTINO == NULL || 
+        TEXTO_C_CONCATENACION == NULL
+    ) {return ConcatenarTexto_Error_Puntero_Destino_O_Concatenacion_NULL;}
+
+    size_t longConcat = 0;
+    size_t ub = 0;
+    size_t i = 0;
+    while (1) {
+        if (TEXTO_C_CONCATENACION[longConcat] != '\0') {
+            ++longConcat;
+        }
+        if (TEXTO_C_DESTINO[ub] != '\0') {
+            ++ub;
+        }
+
+        if (
+            TEXTO_C_CONCATENACION[longConcat] == '\0' && 
+            TEXTO_C_DESTINO[ub] == '\0'
+        ) {break;}
+    }
+
+    if (LONGITUD_DESTINO_BYTE-ub <= longConcat) {
+        return ConcatenarTexto_Error_Espacio_Insuficiente;
+    }
+
+
+    while (i < longConcat) {
+        TEXTO_C_DESTINO[ub] = TEXTO_C_CONCATENACION[i];
+        ++i;
+        ++ub;
+    }
+    TEXTO_C_DESTINO[ub] = '\0';
+
     return 0;
 }
