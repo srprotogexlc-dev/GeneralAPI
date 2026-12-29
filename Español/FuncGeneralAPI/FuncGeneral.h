@@ -85,7 +85,6 @@
         Bool_t LA_LONGITUD_DETERMINA_EL_RESULTADO
         // no permite representacion: representacion regida a Byte_t
     );
-    // TODO: Apartir de aquí, estas funciones no tienen implementaciones.
     //=========================================================================
     Byte_t InvertirBuffer(
         Byte_t *BUFFER,
@@ -113,6 +112,7 @@
         Bool_t DESPLAZAMIENTO_CIRCULAR  // "Si" para permitirlo, "No" para denegarlo (bruh, obvio)
     );
     //=========================================================================
+    // TODO: Apartir de aquí, estas funciones no tienen implementaciones.
     Byte_t ConcatenarBuffers(
         void *BUFFER_PRINCIPAL,
         void *BUFFER_CONCATENAR,
