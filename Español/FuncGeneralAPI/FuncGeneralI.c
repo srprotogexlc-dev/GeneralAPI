@@ -1202,7 +1202,7 @@ Byte_t TextoMinusMayusConversion(
                 } else {
                     ++i;
     
-                    switch (TEXTO_C[i])
+                    switch (((U16)(TEXTO_C[i])))
                     {
                         case 0x81:case 0x89:
                         case 0x8D:case 0x93:
@@ -1225,7 +1225,7 @@ Byte_t TextoMinusMayusConversion(
                 } else {
                     ++i;
     
-                    switch (TEXTO_C[i])
+                    switch (((U16)(TEXTO_C[i])))
                     {
                         case (0x81+32):case (0x89+32):
                         case (0x8D+32):case (0x93+32):
