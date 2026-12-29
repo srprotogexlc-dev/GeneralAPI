@@ -46,13 +46,36 @@
         InvertirBuffer_Error_Parametro_De_Unidad_Invalido,
 
         BuscarEnBuffer_Error_Puntero_Buffer_O_Elemento_NULL = 0x0001,
-        BuscarEnBuffer_Error_Longitud_Buffer_O_Elemento_NULL,
+        BuscarEnBuffer_Error_Longitud_Buffer_O_Elemento_Cero,
         BuscarEnBuffer_Error_Posicion_De_Busqueda_Mayor_A_Longitud_Buffer,
         BuscarEnBuffer_Error_Longitud_Elemento_Mayor_A_Longitud_Buffer,
         BuscarEnBuffer_Error_Posicion_De_Busqueda_Fuera_De_Los_Limites,
 
         DesplazarBuffer_Error_Puntero_Buffer_NULL = 0x01,
-        DesplazarBuffer_Error_Longitud_Es_Cero
+        DesplazarBuffer_Error_Longitud_Es_Cero,
+
+        ConcatenarBuffers_Error_Puntero_Principal_O_Concatenar_NULL = 0x01,
+        ConcatenarBuffers_Error_Longitud_Principal_O_Concatenar_Cero,
+        ConcatenarBuffers_Error_Indice_De_Concatenacion_Cero,
+        CompararBuffers_Error_Ubicacion_Igual_O_Mayor_A_Longitud_Principal,
+        ConcatenarBuffers_Error_Espacio_Insuficiente,
+
+        LlenarBuffer_Error_Puntero_Buffer_O_Elemento_NULL = 0x01,
+        LlenarBuffer_Error_Longitud_Buffer_O_Elemento_Cero,
+        LlenarBuffer_Error_Operacion_Invalida,
+
+        IntercambiarBuffers_Error_BufA_O_BufB_NULL = 0x01,
+        IntercambiarBuffers_Error_LongA_O_LongB_Cero,
+        IntercambiarBuffers_Error_LongAB_No_Iguales,
+
+        TextoNumeroConversion_Error_Puntero_Texto_NULL = 0x01,
+        TextoNumeroConversion_Error_Parametro_BANDERA_OP_Invalido,
+
+        TextoMinusMayusConversion_Error_Puntero_NULL = 0x01,
+        TextoMinusMayusConversion_Error_Conversion_Incompleta,
+
+        ConcatenarTexto_Error_Puntero_Destino_O_Concatenacion_NULL,
+        ConcatenarTexto_Error_Espacio_Insuficiente
 
     } FuncGeneralAPIError;
 
@@ -127,55 +150,6 @@
         Escribir_ErrorNOFATAL_Escritos_No_Iguales = 0x05,
         Escribir_Error_GetStdHandle = 0x03,
         Escribir_Error_WriteFile,
-
-        // CrearProceso(...)
-        CrearProceso_Error_Estructura_Parametros_NULL = 0x0001,
-        CrearProceso_Error_Estructura_Informacion_NULL,
-        CrearProceso_Error_Direccion_NULL,
-        CrearProceso_Error_Configuracion_Parametros_De_Flujos_Invalidos,
-        CrearProceso_Error_CreateFileA_MANEJADOR_Invalido,
-        CrearProceso_Error_GetStdHandle_Configurar_Herencia_stdErr,
-        CrearProceso_Error_GetHandleInformation_stdErr,
-        CrearProceso_Error_DuplicateHandle_stdErr,
-        CrearProceso_Error_stdErr_No_Heredable,
-        CrearProceso_Error_GetStdHandle_Configurar_Herencia_stdIn,
-        CrearProceso_Error_GetHandleInformation_stdIn,
-        CrearProceso_Error_DuplicateHandle_stdIn,
-        CrearProceso_Error_stdIn_No_Heredable,
-        CrearProceso_Error_GetStdHandle_Configurar_Herencia_stdOut,
-        CrearProceso_Error_GetHandleInformation_stdOut,
-        CrearProceso_Error_DuplicateHandle_stdOut,
-        CrearProceso_Error_stdOut_No_Heredable,
-        CrearProceso_Error_InitializeProcThreadAttributeList_Caso_1,
-        CrearProceso_Error_InitializeProcThreadAttributeList_Caso_2,
-        CrearProceso_Error_InitializeProcThreadAttributeList_Caso_3,
-        CrearProceso_Error_GetProcessHeap,
-        CrearProceso_Error_HeapAlloc,
-        CrearProceso_Error_InitializeProcThreadAttributeList_Caso_4,
-        CrearProceso_Error_UpdateProcThreadAttribute,
-        CrearProceso_Error_CreateProcessA,
-
-        // CerrarManejador(...)
-        CerrarManejador_Error_Manejador_Invalido = 0x02,
-        CerrarManejador_Error_CloseHandle,
-
-        // CerrarManejadoresDeProceso(...)
-        CerrarManejadoresDeProceso_Error_Estructura_Informacion_NULL = 0x01,
-        CerrarManejadoresDeProceso_Error_CloseHandle_Proceso,
-        CerrarManejadoresDeProceso_Error_CloseHandle_Hilo,
-
-        // TerminarProceso(...)
-        TerminarProceso_Error_Parametro_Estructura_Null = 0x01,
-        TerminarProceso_Error_TerminateProcess,
-        TerminarProceso_Error_CerrarManejadorDeProceso,
-        TerminarProceso_Error_WaitForSingleObject,
-        TerminarProceso_ErrorNOFATAL_WaitForSingleObject_Identificador_No_Correspondiente,
-
-        // EsperaDeTerminacion(...)
-        EsperaDeTerminacion_Error_Parametro_Estructura_NULL = 0x0001,
-        EsperaDeTerminacion_Error_GetExitCodeProcess,
-        EsperaDeTerminacion_Error_WaitForSingleObject,
-        EsperaDeTerminacion_Error_WaitForSingleObject_Codigo_Desconocido = 0x00ff
 
     } EntradaSalidaAPIError;
 
