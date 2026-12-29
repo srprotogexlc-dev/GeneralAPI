@@ -1,4 +1,3 @@
-
 #include "FuncGeneral.h"
 
 U16 LeerBit(
@@ -7,7 +6,7 @@ U16 LeerBit(
 ) {
     if (BIT_DE_0_A_7 > 7) return LeerBit_Error_Indice_De_Bit_Invalido;
 
-    if (BYTE & (0x80>>BIT_DE_0_A_7))
+    if (BYTE & (0x01<<BIT_DE_0_A_7))
         return INFO_LeerBit__1;
     return INFO_LeerBit__0;
 }
@@ -26,9 +25,9 @@ Byte_t EscribirBit(
     if (BIT_DE_0_A_7 > 7) return EscribirBit_Error_Indice_De_Bit_Invalido;
 
     if (ESTADO_DE_BIT_EN_1 == Si)
-        *BYTE |= (0x80>>BIT_DE_0_A_7);
+        *BYTE |= (0x01<<BIT_DE_0_A_7);
     else
-        *BYTE &= ~(0x80>>BIT_DE_0_A_7);
+        *BYTE &= ~(0x01<<BIT_DE_0_A_7);
 
     return 0;
 }
@@ -474,6 +473,7 @@ Byte_t InvertirBuffer(
 /*----------------------------------------------------------------------------*/
 /*----------------------------------------------------------------------------*/
 
+// TODO: continuar...
 
 U16 BuscarEnBuffer(
     void *BUFFER,
@@ -713,19 +713,130 @@ Byte_t DesplazarBuffer(
                 return 0;
             }
         }
+        
+        while (CANTIDAD_DE_DESPLAZAMIENTO > 0) {
+            // 10010010 | 01100010 --?-> 01001001 | 00110001
+            /* metodo ideado?????
+                1) 10010010 leer el último bit del primer byte
+                |         ^
+                2) 10010010 >> 1 desplazarlo
+                |
+                3) 01100010 leer su último bit con el siguiente byte.
+                |         ^
+                3) 01100010 >> 1 desplazar el segundo byte
+                |
+                4) 0<<7 | 00110001 escribir el bit del byte anterior al siguiente.
+            /---|
+            |   5) ir con el siguiente byte y repetir.
+            |
+            |
+            \---excepción) si termina, escribimos el bit leido en el último
+                |          byte de la iteración al primer byte.
 
-        if (DESPLAZAMIENTO_CIRCULAR == Si) {
+            */
+
+            U8 UltimoBit1 = 0;
+            U8 UltimoBit2 = 0;
+            size_t i = 0;
+            Bool_t Cambiar = Si;
+
             if (HACIA_LA_IZQUIERDA == Si) {
-
-            } else {
-
-            }
-        } else {
-            if (HACIA_LA_IZQUIERDA == Si) {
-
-            } else {
+                i = LONGITUD_DE_BUFFER-1;
+                //      10001001 | 00010000 | 01001001
+                // r =  00010010 | 00100000 | 10010011
                 
+                //      00010010 | 00100000 | 10010010
+                // long = 3
+                // u1 = 1
+                // u2 = 2
+                // i = 0
+                // cam = no
+                while (i >= 0) {
+                    if (Cambiar) {
+                        if (NublarError16(LeerBit(BUFFER[i], 7)) == INFO_LeerBit__0) {
+                            UltimoBit1 = 2; // significa 0
+                        } else {
+                            UltimoBit1 = 1; // significa 1
+                        }
+                        if (UltimoBit2 != 0 && UltimoBit2 != 2) {
+                            BUFFER[i] = (BUFFER[i]<<1)|0x01;
+                        } else {
+                            BUFFER[i] = (BUFFER[i]<<1);
+                        }
+                        Cambiar = No;
+                    } else {
+                        if (NublarError16(LeerBit(BUFFER[i], 7)) == INFO_LeerBit__0) {
+                            UltimoBit2 = 2; // significa 0
+                        } else {
+                            UltimoBit2 = 1; // significa 1
+                        }
+                        if (UltimoBit1 == 2) {
+                            BUFFER[i] = (BUFFER[i]<<1);
+                        } else {
+                            BUFFER[i] = (BUFFER[i]<<1)|0x01;
+                        }
+                        Cambiar = Si;
+                    }
+                
+                    if (i == 0) {break;}
+                    --i;
+                }
+                if (DESPLAZAMIENTO_CIRCULAR == Si) {
+                    if (Cambiar == Si) {
+                        if (UltimoBit2 == 1) {
+                            BUFFER[LONGITUD_DE_BUFFER-1] |= 0x01; 
+                        }
+                    } else {
+                        if (UltimoBit1 == 1) {
+                            BUFFER[LONGITUD_DE_BUFFER-1] |= 0x01; 
+                        }
+                    }
+                }
+            } else {
+
+                while (i < LONGITUD_DE_BUFFER) {
+
+                    if (Cambiar) {
+                        if (NublarError16(LeerBit(BUFFER[i], 0)) == INFO_LeerBit__0) {
+                            UltimoBit1 = 2; // significa 0
+                        } else {
+                            UltimoBit1 = 1; // significa 1
+                        }
+                        if (UltimoBit2 != 0 && UltimoBit2 != 2) {
+                            BUFFER[i] = (BUFFER[i]>>1)|0x80;
+                        } else {
+                            BUFFER[i] = (BUFFER[i]>>1);
+                        }
+                        Cambiar = No;
+                    } else {
+                        if (NublarError16(LeerBit(BUFFER[i], 0)) == INFO_LeerBit__0) {
+                            UltimoBit2 = 2; // significa 0
+                        } else {
+                            UltimoBit2 = 1; // significa 1
+                        }
+                        if (UltimoBit1 == 2) {
+                            BUFFER[i] = (BUFFER[i]>>1);
+                        } else {
+                            BUFFER[i] = (BUFFER[i]>>1)|0x80;
+                        }
+                        Cambiar = Si;
+                    }
+                
+                    ++i;
+                }
+                if (DESPLAZAMIENTO_CIRCULAR == Si) {
+                    if (Cambiar == Si) {
+                        if (UltimoBit2 == 1) {
+                            BUFFER[0] |= 0x80;
+                        }
+                    } else {
+                        if (UltimoBit1 == 1) {
+                            BUFFER[0] |= 0x80;
+                        }
+                    }
+                }
             }
+            --CANTIDAD_DE_DESPLAZAMIENTO;
         }
     }
     
