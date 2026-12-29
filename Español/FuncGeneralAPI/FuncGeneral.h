@@ -12,29 +12,38 @@
         #define TIPO_64bit 64
     #endif
 
-    #define FORMA_1__Longitud_No_Rigida_Al_Resultado 1
-    #define FORMA_1__Longitud_Rigida_Al_Resultado 2
-
     #define UNIDAD_DE_BYTE      8
     #define UNIDAD_DE_NIBBLE    4
     #define UNIDAD_DE_DIBIT     2
     #define UNIDAD_DE_BIT       1
 
+    #define BANDERA_OP__U32   1
+    #define BANDERA_OP__I32   2
+    #define BANDERA_OP__FLOAT 3
+
     // estructuras:
     /*----------------------------------------------------------------------------*/
-
+    
     typedef struct {
         Bool_t _GUARDAR_POSICIONES_DE_INICIO_DE_CADENAS_;
         struct {
-            const char* _LISTA_DE_TEXTO_C_;
+            const char *_LISTA_DE_TEXTO_C_;
             size_t  _LONGITUD_DE_LA_LISTA_;
         } Campo_datos_de_entrada;
         struct {
-            size_t* _LISTA_DE_SIZEs__GUARDADO_DE_INDICES_;
+            size_t *_LISTA_DE_SIZEs__GUARDADO_DE_INDICES_;
             size_t  _CANTIDAD_DE_SIZEs_;
         } Campo_datos_de_salida;
     } COMPROBACION_PARAMs;
+    
+    /*----------------------------------------------------------------------------*/
 
+    typedef struct {
+        U32   u32;
+        S32   i32;
+        float Float;
+    } TIPONUM_PARAMs;
+    
     // funciones:
     /*----------------------------------------------------------------------------*/
 
@@ -47,11 +56,11 @@
     Byte_t EscribirBit(
         Byte_t *BYTE,
         U8 BIT_DE_0_A_7,
-        Bool_t ESTADO_DE_BIT_EN_1
+        Bool_t ESTADO_DE_BIT_EN_1 // "Si" para 1, "No" para 0
     );
     //=========================================================================
     Byte_t SacarDirectorioActual(
-        char  *UBICACION_ACTUAL_DE_ESTE_ARCHIVO_entrada,
+        const char  *UBICACION_ACTUAL_DE_ESTE_ARCHIVO_entrada,
         char  *UBICACION_MODIFICADA_resultado,
         size_t LONGITUD_DEL_BUFFER_DE_RESULTADO,
         Bool_t DEJAR_BARRA_INVERTIDA
@@ -78,8 +87,8 @@
     );
     //=========================================================================
     U16 CompararBuffers(
-        void *BUFFER_A,
-        void *BUFFER_B,
+        const void *BUFFER_A,
+        const void *BUFFER_B,
         size_t LONGITUD_DEL_BUFFER_A,
         size_t LONGITUD_DEL_BUFFER_B,
         Bool_t LA_LONGITUD_DETERMINA_EL_RESULTADO
@@ -93,8 +102,8 @@
     );
     //=========================================================================
     U16 BuscarEnBuffer(
-        void *BUFFER,
-        void *ELEMENTO,
+        const void *BUFFER,
+        const void *ELEMENTO,
         size_t LONGITUD_DEL_BUFFER,
         size_t LONGITUD_DEL_ELEMENTO,
         size_t POSICION_DE_BUSQUEDA_O_CERO,
@@ -112,26 +121,23 @@
         Bool_t DESPLAZAMIENTO_CIRCULAR  // "Si" para permitirlo, "No" para denegarlo (bruh, obvio)
     );
     //=========================================================================
-    // TODO: Apartir de aquí, estas funciones no tienen implementaciones.
     Byte_t ConcatenarBuffers(
         void *BUFFER_PRINCIPAL,
-        void *BUFFER_CONCATENAR,
+        const void *BUFFER_CONCATENAR,
         size_t LONGITUD_DEL_BUFFER_PRINCIPAL,
         size_t LONGITUD_DEL_BUFFER_CONCATENAR,
-        ssize_t UBICACION_DE_CONCATENACION_O_MenosUno
-        // permite ubicar el comienzo de la concatenacion en el buffer principal.
-        // esta opción naturalmente producirá solapamiento de datos.
-
-        // si se coloca -1, simplemente lo ubicará en la longitud del buffer principal proporcionada
-        // no permite representacion: representacion regida a Byte_t
+        size_t INDICE_DE_CONCATENACION,
+        // se debe explicitar el comienzo de la concatenacion.
+        Bool_t FORZAR_CONCATENACION // "Si" para verificar si hay espacio disponible, "No" para no verificar.
     );
     //=========================================================================
     Byte_t LlenarBuffer(
         void *BUFFER,
-        void *PUNTERO__ELEMENTO,
+        const void *PUNTERO__ELEMENTO,
         size_t  LONGITUD_DEL_BUFFER,
-        size_t  LONGITUD_DEL_ELEMENTO
+        size_t  LONGITUD_DEL_ELEMENTO,
         // no permite representacion: representacion regida a Byte_t
+        Bool_t FORZAR_LLENADO // "Si" para permitir que el último elemento no se copie bien, "No" para verificar si caben exactos.
     );
     //=========================================================================
     Byte_t IntercambiarBuffers(
@@ -142,17 +148,15 @@
         // no permite representacion: representacion regida a Byte_t
     );
     //=========================================================================
+    // TODO: Apartir de aquí, estas funciones no tienen implementaciones.
     Byte_t TextoNumeroConversion(
-        double NUMERO,
+        TIPONUM_PARAMs NUMERO,
         char *TEXTO_C,
-        Bool_t ES_ENTERO,           // "Si" para entero, "No" para float
-        Bool_t ES_CON_SIGNO,        // "Si" para signo, "No" para sin signo
-        Bool_t DE_TEXTO_A_NUMERO    // "Si" para hacer conversion de texto a número, "No" para la inversa.
+        U8 BANDERA_OP
     );
     //=========================================================================
     size_t LongitudDeTexto(
-        char *TEXTO_C,
-        U8 TIPO_DE_REPRESENTACION_DE_TEXTO
+        const char *TEXTO_C
     );
     //=========================================================================
     Byte_t TextoMinusMayusConversion(
@@ -162,7 +166,8 @@
     //=========================================================================
     Byte_t ConcatenarTexto(
         char *TEXTO_C_DESTINO,
-        char *TEXTO_C_DE_CONCATENACION
+        const char *TEXTO_C_CONCATENACION,
+        size_t LONGITUD_DESTINO_BYTE
     );
     //=========================================================================
 
