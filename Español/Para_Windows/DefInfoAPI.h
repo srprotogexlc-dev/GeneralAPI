@@ -17,6 +17,9 @@
     #define INFO_CompararBuffers__SiDiferencia2 0x0200
     #define INFO_CompararBuffers__NoDiferencia  0x0000
 
+    #define INFO_BuscarEnBuffer__Elemento_No_Encontrado 0x0000
+    #define INFO_BuscarEnBuffer__Elemento_Encontrado    0x0100
+   
     #define INFO_LeerBit__1     0x0100
     #define INFO_LeerBit__0     0x0000
 #endif
