@@ -1,12 +1,7 @@
-#include <stdio.h>
-#include <string.h>
-#include <conio.h>
-#include <stdlib.h>
 #include <windows.h>
-#include "Para_Windows/EntradaSalidaAPI/EntradaSalidaWin.h"
-#include "FuncGeneralAPI/FuncGeneral.h"
-
-#define LONGITUD_GNRAL 1024
+#include "../../Win/Para_Windows/EntradaSalidaAPI/EntradaSalidaWin.h"
+#include "../../Win/FuncGeneralAPI/FuncGeneral.h"
+#include "Mensajes.h"
 
 U8 ProcesoEXE(
     char* dir_exe,
@@ -15,186 +10,150 @@ U8 ProcesoEXE(
 void ImprimirExcepcion(
     DWORD __EXCEPCION__
 );
-void Enter();
+void Enter(void);
+
+U8 LocTmpArch(
+    U8 NuevoLoc
+);
+U32 Manejar1Arg(
+    char **ArgV
+);
+U32 ManejarLosArg(
+    int ArgC,
+    char **ArgV
+);
 
 char *PUNTERO_ENTORNO = NULL;
-DWORD LONGITUD_PEDIDO = 100+LONGITUD_GNRAL;
-
+char *PUNTERO_ENTORNO_PROPIO = NULL;
+DWORD LONGITUD_PEDIDO = 10;
+char *NOMBRE_EJECUTABLE = NULL;
+U8 LOCALIZADOR __attribute__((section(".estado"))) = LOC_EN;
+HANDLE HeapDelProceso;
 
 int main(
     int argc,
     char **argv
 ) {
-
-    char ejecutable[LONGITUD_GNRAL] = {0};
-    char linea_de_comando[LONGITUD_GNRAL] = {0};
-    Bool_t usar_linea_de_comando = No;
-
-    if (argc == 1) {
-        ENTRADA_PARAMs parametros = {0};
-
-        char opcion[3] = {0};
-
-        while (1) {
-            LimpiarBuffer(opcion, sizeof(opcion));
-            LimpiarBuffer((Byte_t*)&parametros, sizeof(ENTRADA_PARAMs));
-            
-            parametros._PUNTERO_BUFFER_DE_ENTRADA_ = opcion;
-            parametros._LONGITUD_DEL_BUFFER_ = sizeof(opcion);
-            parametros._PERMITIR_CONFIGURACION_ = Si;
-            parametros.
-                Campo_Configuracion.
-                    MOSTRAR_INDICADOR_DE_LONGITUD_USADA = Si;
-            parametros.
-                Campo_Configuracion.
-                    MOSTRAR_PROMPT_DE_ENTRADA = Si;
-            parametros.
-                Campo_Configuracion.
-                    _PROMPT_DE_ENTRADA_TEXTO_C_ = "|> ";
-            parametros.
-                Campo_Configuracion.
-                    Campo_Avanzados.
-                        USAR_METODO_DE_SALIDA_CON_TECLA_ESPECIAL = Si;
-            parametros.
-                Campo_Configuracion.
-                    Campo_Avanzados.
-                        _TECLA_ESPECIAL_DE_SALIDA_ = TECLA_ESCAPE;
-            parametros.
-                Campo_Configuracion.
-                    Campo_Avanzados.
-                        INDICAR_METODO_DE_SALIDA_AL_USUARIO = Si;
-            parametros.
-                Campo_Configuracion.
-                    Campo_Avanzados.
-                        MOSTRAR_LISTA_DE_MENSAJES_ANTES_DE_LA_ENTRADA = Si;
-            parametros.
-                Campo_Configuracion.
-                    Campo_Avanzados.
-                        _LISTA_DE_MENSAJES_ = "================MENU================\n\0\t[1] Ejecutar.\n\0\t[2] Ejecutable.\n\0\t[3] Linea de comandos.\n\0\0";
-            parametros.
-                Campo_Configuracion.
-                    Campo_Avanzados.
-                        _LONGITUD_DE_LA_LISTA_ = sizeof("================MENU================\n\0\t[1] Ejecutar.\n\0\t[2] Ejecutable.\n\0\t[3] Linea de comandos.\n\0\0");
-
-            Byte_t error = Entrada(&parametros);
-            if (error != 0) {
-                if (error == Entrada_ErrorNOFATAL_Salida_Por_Tecla_Especial) {
-                    return 0;
-                }
-                Imprimir("\n!! Error de entrada de opciones: %x\n", &error);
-                Enter();
-                return 10;
-            }
-
-            
-            if (NublarError16(CompararBuffers(opcion, "1", sizeof(opcion), 2, No)) == INFO_CompararBuffers__NoDiferencia) {
-                break;
-            } else if (NublarError16(CompararBuffers(opcion, "2", sizeof(opcion), 2, No)) == INFO_CompararBuffers__NoDiferencia) {
-                LimpiarBuffer((Byte_t*)&parametros, sizeof(ENTRADA_PARAMs));
-                LimpiarBuffer(ejecutable, LONGITUD_GNRAL);
-                parametros._PUNTERO_BUFFER_DE_ENTRADA_ = ejecutable;
-                parametros._LONGITUD_DEL_BUFFER_ = LONGITUD_GNRAL;
-                parametros._PERMITIR_CONFIGURACION_ = Si;
-                parametros.Campo_Configuracion.MOSTRAR_INDICADOR_DE_LONGITUD_USADA = Si;
-                parametros.Campo_Configuracion.MOSTRAR_PROMPT_DE_ENTRADA = Si;
-                parametros.Campo_Configuracion._PROMPT_DE_ENTRADA_TEXTO_C_ = "[Nombre del ejecutable]: ";
-
-                Byte_t error = Entrada(&parametros);
-                if (error != 0) {
-                    Imprimir("\n!! Error de entrada: %x\n", &error);
-                    Enter();
-                    return 11;
-                }
-            } else if (NublarError16(CompararBuffers(opcion, "3", sizeof(opcion), 2, No)) == INFO_CompararBuffers__NoDiferencia) {
-                LimpiarBuffer((Byte_t*)&parametros, sizeof(ENTRADA_PARAMs));
-                LimpiarBuffer(linea_de_comando, LONGITUD_GNRAL);
-                parametros._PUNTERO_BUFFER_DE_ENTRADA_ = linea_de_comando;
-                parametros._LONGITUD_DEL_BUFFER_ = LONGITUD_GNRAL;
-                parametros._PERMITIR_CONFIGURACION_ = Si;
-                parametros.Campo_Configuracion.MOSTRAR_INDICADOR_DE_LONGITUD_USADA = Si;
-                parametros.Campo_Configuracion.MOSTRAR_PROMPT_DE_ENTRADA = Si;
-                parametros.Campo_Configuracion._PROMPT_DE_ENTRADA_TEXTO_C_ = "[Linea de comandos]: ";
-
-                Byte_t error = Entrada(&parametros);
-                if (error != 0) {
-                    Imprimir("\n!! Error de entrada: %x\n", &error);
-                    Enter();
-                    return 12;
-                }
-                usar_linea_de_comando = Si;
-            } else {
-                Imprimir("\nVuelva a intentarlo\n", NULL);
-                Enter();
-            }
-            
-        }
-    } else {
-        size_t longitud_del_arg = strlen(argv[1]);
-
-        if (longitud_del_arg > LONGITUD_GNRAL) {
-            Imprimir("\n!! El argumento tiene una tamaño mayor a 1024 byte.\n", NULL);
-            Enter();
-            return 1;
-        } else {
-            CopiarBuffers(argv[1], ejecutable, longitud_del_arg, LONGITUD_GNRAL, No);
-        }
+    Byte_t err = CambiarCodigoDePagina(CodPag_UTF8, CONSOLA_INPUT|CONSOLA_OUTPUT);
+    if (err != 0) {
+        Imprimir("error: %x", &err);
+        return 1000;
     }
-
-    {
-        DWORD longitud_r = 0;
+    HeapDelProceso = GetProcessHeap();
+    if (HeapDelProceso == NULL || HeapDelProceso == INVALID_HANDLE_VALUE) {
+        return 1100;
+    }
+    { // obtención del argumento:
+        U32 i = 1;
         while (1) {
-            Imprimir("\n# Sacando directorio actual...\n", NULL);
-            PUNTERO_ENTORNO = (char*)malloc(LONGITUD_PEDIDO);
-
+            PUNTERO_ENTORNO = (char*)HeapAlloc(HeapDelProceso, HEAP_ZERO_MEMORY, LONGITUD_PEDIDO);
             if (PUNTERO_ENTORNO == NULL) {
-                Imprimir("\n!! Ha ocurrido un error al intentar pedir más memoria.\n", NULL);
-                Enter();
-                return 2;
+                return 1201000+i;
             }
-
-            longitud_r = GetCurrentDirectoryA(LONGITUD_PEDIDO, PUNTERO_ENTORNO);
-
-            if (longitud_r == 0) {
-                DWORD error = GetLastError();
-                free(PUNTERO_ENTORNO);
-                Imprimir("\n!! Ha ocurrido un error al obtener el entorno actual del ejecutable: %uint\n", &error);
-                Enter();
-                return 3;
-            } else if (longitud_r > LONGITUD_PEDIDO) {
-                LONGITUD_PEDIDO = longitud_r + LONGITUD_GNRAL;
-                free(PUNTERO_ENTORNO);
-                Imprimir("\n! se pidió más memoria para almacenar el directorio.\n", NULL);
-                continue;
+            DWORD ret = GetModuleFileNameA(NULL,PUNTERO_ENTORNO,LONGITUD_PEDIDO);
+            if (ret == 0) {
+                HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO);
+                return 1202000+i;
+            } else if (ret < LONGITUD_PEDIDO) {
+                break;
+            } else {
+                if (!HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO)) {
+                    return 1203000+i;
+                }
+                LONGITUD_PEDIDO = ret+2;
             }
-            break;
-
+            ++i;
+            if (i == 100) {
+                return 1205100;
+            }
         }
     }
 
-    strcat_s(PUNTERO_ENTORNO, LONGITUD_PEDIDO, "\\");
-
-    Imprimir("\n# Ejecutable: %s\n", ejecutable);
-    errno_t error = strcat_s(PUNTERO_ENTORNO, LONGITUD_PEDIDO, ejecutable);
-
-    if (error == EINVAL) {
-        Imprimir("\n!! Error al concatenar las direcciones: EINVAL\n", NULL);
-        Enter();
-        free(PUNTERO_ENTORNO);
-        return 20;
-    } else if (error == ERANGE) {
-        Imprimir("\n!! Error al concatenar las direcciones: ERANGE\n", NULL);
-        Enter();
-        free(PUNTERO_ENTORNO);
-        return 21;
+    PUNTERO_ENTORNO_PROPIO = HeapAlloc(HeapDelProceso, HEAP_ZERO_MEMORY, LONGITUD_PEDIDO);
+    if (PUNTERO_ENTORNO_PROPIO == NULL) {
+        HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO);
+        return 1501000;
+    }
+    if (
+        SacarDirectorioActual(
+            PUNTERO_ENTORNO,
+            PUNTERO_ENTORNO_PROPIO,
+            LONGITUD_PEDIDO,
+            Si,
+            BARRA_INVERTIDA
+        ) != 0
+    ) {
+        HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO);
+        HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO_PROPIO);
+        return 1502000;
+    }
+    if (
+        SacarDirectorioActual(
+            PUNTERO_ENTORNO,
+            PUNTERO_ENTORNO,
+            LONGITUD_PEDIDO,
+            No,
+            BARRA_INVERTIDA
+        ) != 0
+    ) {
+        HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO);
+        HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO_PROPIO);
+        return 1503000;
+    }
+    if (
+        SacarDirectorioActual(
+            PUNTERO_ENTORNO,
+            PUNTERO_ENTORNO,
+            LONGITUD_PEDIDO,
+            Si,
+            BARRA_INVERTIDA
+        ) != 0
+    ) {
+        HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO);
+        HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO_PROPIO);
+        return 1504000;
     }
 
-    Imprimir("\n# concatenado: %s\n", PUNTERO_ENTORNO);
-    Enter();
+    if ((LOCALIZADOR = LocTmpArch(0)) == LOC_ERR) {
+        HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO);
+        HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO_PROPIO);
+        return 1505000;
+    }
 
-    /* ... crear proceso ... */
+    while (1) {
+        if (argc == 1) {
+            /*ejecucíon para datos de entrada al no recibir argumentos.*/
+            break;
+        } else if (argc == 2) {
+            const char *comando = Loc(I_Ejec, LOCALIZADOR);
+            if (
+                NublarError16(
+                    CompararBuffers(
+                        argv[1],
+                        comando,
+                        LongitudDeTexto(argv[1]),
+                        LongitudDeTexto(comando),
+                        Si
+                    )
+                ) == INFO_CompararBuffers__NoDiferencia
+            ) {
+                const char *txt = Loc(I_Ms900, LOCALIZADOR);
+                Escribir(txt, LongitudDeTexto(txt), NULL, CONSOLA_ERROR);
+                return 3300033;
+            } else {
+                U32 Error = Manejar1Arg(argv);
+                HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO);
+                HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO_PROPIO);
+                return Error;
+            }
+        } else {
+            U32 Error = ManejarLosArg(argc, argv);
+            return Error;
+        }
+    }
 
-    free(PUNTERO_ENTORNO);
-
+    HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO);
+    HeapFree(HeapDelProceso, 0, PUNTERO_ENTORNO_PROPIO);
     return 0;
 }
 
@@ -204,9 +163,359 @@ int main(
 
 
 
+
+
+
+U32 ManejarLosArg(
+    int ArgC,
+    char **ArgV
+) {
+    U32 ITER_P = 1;
+    enum ETAPAS {
+        ETAPA_COMANDO_1 = 1,
+        ETAPA_NOMBRE,
+        ETAPA_COMANDO_2,
+        ETAPA_ARGs,
+        TERMINADO
+    };
+    U8 Etapa = ETAPA_COMANDO_1;
+
+    while (ITER_P < ArgC) {
+        if (Etapa == ETAPA_COMANDO_1 || Etapa == ETAPA_COMANDO_2) {
+            const char *comando = NULL;
+            if (Etapa == ETAPA_COMANDO_1) {
+                comando = Loc(I_Ejec, LOCALIZADOR);
+            } else {
+                comando = Loc(I_Arg, LOCALIZADOR);
+            }
+            if (
+                NublarError16(
+                    CompararBuffers(
+                        ArgV[ITER_P],
+                        comando,
+                        LongitudDeTexto(ArgV[ITER_P]),
+                        LongitudDeTexto(comando),
+                        Si
+                    )
+                ) == INFO_CompararBuffers__NoDiferencia
+            ) {
+                if (Etapa == ETAPA_COMANDO_1) {
+                    Etapa = ETAPA_NOMBRE;
+                } else {
+                    Etapa = ETAPA_ARGs;
+                }
+            } else {
+                size_t longitud = LongitudDeTexto(ArgV[ITER_P])+200;
+                char *texto = HeapAlloc(HeapDelProceso, HEAP_ZERO_MEMORY, longitud);
+                if (texto != NULL) {
+                    ConcatenarTexto(texto, "\033[32m", longitud);
+                    ConcatenarTexto(texto, Loc(I_Error, LOCALIZADOR), longitud);
+                    ConcatenarTexto(texto, "\033[30m", longitud);
+                    ConcatenarTexto(texto, ": ", longitud);
+                    ConcatenarTexto(texto, Loc(I_Ms100, LOCALIZADOR), longitud);
+                    ConcatenarTexto(texto, " ", longitud);
+                    ConcatenarTexto(texto, Loc(I_Ejec, LOCALIZADOR), longitud);
+                    ConcatenarTexto(texto, "\n\n", longitud);
+
+                    Escribir(texto, LongitudDeTexto(texto), NULL, CONSOLA_ERROR);
+                }
+                return 2100000;
+            }
+        } else if (Etapa == ETAPA_NOMBRE) {
+            const char *arg = ArgV[ITER_P];
+
+            size_t LongArg = LongitudDeTexto(arg);
+            size_t i = 0;
+            size_t CantidadDeArg = 0;
+            while (i < LongArg) {
+                if (arg[i] == ' ') {
+                    while (i < LongArg && arg[i] == ' ') {
+                        ++i;
+                    }
+                    ++CantidadDeArg;
+                    continue;
+                } else {
+                    if (arg[i] != ' ');
+                    ++CantidadDeArg;
+                }
+                ++i;
+            }
+        } else if (Etapa == ETAPA_ARGs) {
+
+        } else if (Etapa == TERMINADO) {
+            break;
+        }
+
+        ++ITER_P;
+    }
+
+    if (Etapa != ETAPA_COMANDO_2) {
+        if (Etapa != TERMINADO) {
+            
+        }
+    }
+
+    return 0;
+    #undef Extender
+    #undef OtroErrorDeConcat
+    #undef ExtenderExt
+}
+
+
+
+
+U32 Manejar1Arg(
+    char **ArgV
+) {
+    if (
+        NublarError16(
+            CompararBuffers(
+                ArgV[1],
+                "LOC",
+                LongitudDeTexto(ArgV[1]),
+                LongitudDeTexto("LOC"),
+                Si
+            )
+        ) == INFO_CompararBuffers__NoDiferencia
+    ) {
+        char texto[100] = {0};
+        ConcatenarTexto(texto, "\033[35m\0", 99);
+        ConcatenarTexto(texto, Loc(I_Ayuda, LOCALIZADOR), 99);
+        ConcatenarTexto(texto, "\033[0m \0", 99);
+        ConcatenarTexto(texto, Loc(I_Ms301, LOCALIZADOR), 99);
+        ConcatenarTexto(texto, "\n|   LOC-ES\n|   LOC-EN\n", 99);
+        Imprimir(texto, NULL);
+        Enter();
+        return 0;
+    }
+    if (
+        NublarError16(
+            CompararBuffers(
+                ArgV[1],
+                "LOC-ES",
+                LongitudDeTexto(ArgV[1]),
+                LongitudDeTexto("LOC-ES"),
+                Si
+            )
+        ) == INFO_CompararBuffers__NoDiferencia
+    ) {
+        if (LOCALIZADOR == LOC_ES) {
+            Imprimir("\033[36m[Info]\033[0m Ya tiene esa localizacion.\n", NULL);
+            Enter();
+        }
+        if (LocTmpArch(LOC_ES) == LOC_ERR) {
+            return 3100000;
+        }
+    } else if (
+        NublarError16(
+            CompararBuffers(
+                ArgV[1],
+                "LOC-EN",
+                LongitudDeTexto(ArgV[1]),
+                LongitudDeTexto("LOC-EN"),
+                Si
+            )
+        ) == INFO_CompararBuffers__NoDiferencia
+    ) {
+        if (LOCALIZADOR == LOC_EN) {
+            Imprimir("\033[36m[Info]\033[0m It already has that location.\n\n", NULL);
+            Enter();
+        }
+        if (LocTmpArch(LOC_EN) == LOC_ERR) {
+            return 3200000;
+        }
+    } else if (
+        NublarError16(
+            CompararBuffers(
+                ArgV[1],
+                Loc(I_ComandoAyuda, LOCALIZADOR),
+                LongitudDeTexto(ArgV[1]),
+                LongitudDeTexto(Loc(I_ComandoAyuda, LOCALIZADOR)),
+                Si
+            )
+        ) == INFO_CompararBuffers__NoDiferencia
+    ) {
+        const size_t longitud = 2100;
+        char texto[longitud];
+        LimpiarBuffer(texto, longitud);
+        
+        ConcatenarTexto(texto, "        \033[32m", longitud);
+        ConcatenarTexto(texto, Loc(I_Autor, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\033[0m\n\n", longitud);
+        ConcatenarTexto(texto, "\033[35m", longitud);
+        ConcatenarTexto(texto, Loc(I_Ayuda, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\033[0m", longitud);
+        ConcatenarTexto(texto, "\n", longitud);
+        ConcatenarTexto(texto, Loc(I_Ms301, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\n|   LOC-ES\n|   LOC-EN\n", longitud);
+        ConcatenarTexto(texto, Loc(I_Instr, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\n|   ", longitud);
+        ConcatenarTexto(texto, Loc(I_Ejec, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, " ", longitud);
+        ConcatenarTexto(texto, Loc(I_NombreExe, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "   ", longitud);
+        ConcatenarTexto(texto, Loc(I_Arg, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, " ", longitud);
+        ConcatenarTexto(texto, Loc(I_Argumentos, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\n\n", longitud);
+        ConcatenarTexto(texto, Loc(I_Ms300, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\n", longitud);
+        ConcatenarTexto(texto, Loc(I_Ms800, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\n\n", longitud);
+        ConcatenarTexto(texto, Loc(I_Ms810, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\n\n", longitud);
+        ConcatenarTexto(texto, Loc(I_Ms820, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\n\n", longitud);
+        ConcatenarTexto(texto, Loc(I_Ms821, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\n\n", longitud);
+        ConcatenarTexto(texto, Loc(I_Ms830, LOCALIZADOR), longitud);
+        ConcatenarTexto(texto, "\n\n", longitud);
+        
+        Imprimir(texto, NULL);
+
+        Enter();
+        return 0;
+    } else {
+        size_t longitud = (LongitudDeTexto(ArgV[1])+100);
+        char *texto = HeapAlloc(HeapDelProceso, HEAP_ZERO_MEMORY, longitud);
+        char texto2[615] = {0};
+        if (texto != NULL) {
+            ConcatenarTexto(texto, "\033[31m", longitud);
+            ConcatenarTexto(texto, Loc(I_Error, LOCALIZADOR), longitud);
+            ConcatenarTexto(texto, " '", longitud);
+            ConcatenarTexto(texto, ArgV[1], longitud);
+            ConcatenarTexto(texto, "' ", longitud);
+            ConcatenarTexto(texto, Loc(I_Ms400, LOCALIZADOR), longitud);
+            ConcatenarTexto(texto, ".", longitud);
+
+            ConcatenarTexto(texto2, "\n\n", 610);
+            ConcatenarTexto(texto2, "\033[35m", 610);
+            ConcatenarTexto(texto2, Loc(I_Ayuda, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, "\033[0m ", 610);
+            ConcatenarTexto(texto2, Loc(I_Ms500, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, "\n\033[36m", 610);
+            ConcatenarTexto(texto2, Loc(I_Simple, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, "\033[0m\n    ", 610);
+            ConcatenarTexto(texto2, Loc(I_Loc, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, " LOC-ES | LOC-EN\n    ", 610);
+            ConcatenarTexto(texto2, Loc(I_ayuda, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, " ", 610);
+            ConcatenarTexto(texto2, Loc(I_ComandoAyuda, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, "\n\033[36m", 610);
+            ConcatenarTexto(texto2, Loc(I_Comp, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, "\033[0m\n    ", 610);
+            ConcatenarTexto(texto2, Loc(I_Instr, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, " ", 610);
+            ConcatenarTexto(texto2, Loc(I_Ejec, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, " ", 610);
+            ConcatenarTexto(texto2, Loc(I_NombreExe, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, "   ", 610);
+            ConcatenarTexto(texto2, Loc(I_Arg, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, " ", 610);
+            ConcatenarTexto(texto2, Loc(I_Argumentos, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, "\n\n\033[33m", 610);
+            ConcatenarTexto(texto2, Loc(I_Ms600, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, Loc(I_Ms700, LOCALIZADOR), 610);
+            ConcatenarTexto(texto2, "\033[0m\n", 610);
+
+            Escribir(texto, LongitudDeTexto(texto), NULL, CONSOLA_ERROR);
+            Imprimir(texto2, NULL);
+        }
+        Enter();
+        return 3300000;
+    }
+    return 0;
+}
+
+
+
+U8 LocTmpArch(
+    U8 NuevoLoc
+) {
+    ConcatenarTexto(PUNTERO_ENTORNO_PROPIO, "Tmp.txt", LONGITUD_PEDIDO);
+
+    HANDLE Archivo = CreateFileA(
+        PUNTERO_ENTORNO_PROPIO,
+        GENERIC_READ | GENERIC_WRITE,
+        0, NULL,
+        OPEN_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL,
+        NULL
+    );
+
+    if (Archivo == INVALID_HANDLE_VALUE) {
+        return LOC_ERR;
+    }
+    U8 Ret = LOC_ERR;
+    if (NuevoLoc == 0) {
+        /* Lectura */
+        LARGE_INTEGER Longitud;
+        if (GetFileSizeEx(Archivo, &Longitud)) {
+
+            char *Texto = HeapAlloc(HeapDelProceso, HEAP_ZERO_MEMORY, (SIZE_T)(Longitud.QuadPart)+1);
+            if (Texto != NULL) {
+
+                DWORD Leidos;
+                if (
+                    ReadFile(
+                        Archivo, Texto, (DWORD)Longitud.QuadPart, &Leidos, NULL
+                    )
+                ) {
+
+                    size_t i = 0;
+                    while (i < Leidos && Texto[i] != '\0') {
+                        if (Texto[i] > 32) {
+                            if (Texto[i] == LOC_ES) {
+                                Ret = LOC_ES;
+                            } else if (Texto[i] == LOC_EN) {
+                                Ret = LOC_EN;
+                            } else {
+                                Ret = LOC_ERR;
+                            }
+                            break;
+                        }
+                        ++i;
+                    }
+                }
+                HeapFree(HeapDelProceso, 0, Texto);
+            }
+        }
+    } else {
+        /* Escritura */
+        char Texto[] = "       ";
+        Texto[2] = NuevoLoc;
+        DWORD Escritos = 0;
+        if (
+            WriteFile(
+                Archivo, Texto, sizeof(Texto)-1,
+                &Escritos, NULL
+            )
+        ) {
+            if (Escritos == (sizeof(Texto)-1)) {
+                if (SetEndOfFile(Archivo)) {Ret = 0;}
+            }
+        }
+    }
+
+    if (
+        SacarDirectorioActual(
+            PUNTERO_ENTORNO_PROPIO,
+            PUNTERO_ENTORNO_PROPIO,
+            LONGITUD_PEDIDO,
+            Si,
+            BARRA_INVERTIDA
+        ) != 0
+    ) {
+        return LOC_ERR;
+    }
+    
+    CloseHandle(Archivo);
+    return Ret;
+}
+
 void Enter(void) {
     EVENTO_TECLA tecla = {0};
-    Imprimir("[Presione Enter]", NULL);
+    Imprimir("[Enter]", NULL);
     CapturarTeclaUTF8(&tecla);
 }
 
@@ -222,7 +531,6 @@ U8 ProcesoEXE(
     PROCESS_INFORMATION datos_del_proceso = {0};
     STARTUPINFOA info = {0};
     info.cb = sizeof(info);
-
    
     proceso_exe = CreateProcessA(
         dir_exe,
@@ -247,91 +555,91 @@ void ImprimirExcepcion(
     switch (__EXCEPCION__)
     {
     case EXCEPTION_ACCESS_VIOLATION:
-        printf("EXCEPTION_ACCESS_VIOLATION (Violacion por acceso invalido en memoria)");
+        Imprimir("EXCEPTION_ACCESS_VIOLATION (Violacion por acceso invalido en memoria)", NULL);
         break;
 
     case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:
-        printf("EXCEPTION_ARRAY_BOUNDS_EXCEEDED (Acceso fuera de los limites de un array)");
+        Imprimir("EXCEPTION_ARRAY_BOUNDS_EXCEEDED (Acceso fuera de los limites de un array)", NULL);
         break;
 
     case EXCEPTION_BREAKPOINT:
-        printf("EXCEPTION_BREAKPOINT (Punto de interrupcion)");
+        Imprimir("EXCEPTION_BREAKPOINT (Punto de interrupcion)", NULL);
         break;
 
     case EXCEPTION_DATATYPE_MISALIGNMENT:
-        printf("EXCEPTION_DATATYPE_MISALIGNMENT (Acceso desalineado a datos)");
+        Imprimir("EXCEPTION_DATATYPE_MISALIGNMENT (Acceso desalineado a datos)", NULL);
         break;
 
     case EXCEPTION_FLT_DENORMAL_OPERAND:
-        printf("EXCEPTION_FLT_DENORMAL_OPERAND (Operando denormalizado en una operacion de punto flotante)");
+        Imprimir("EXCEPTION_FLT_DENORMAL_OPERAND (Operando denormalizado en una operacion de punto flotante)", NULL);
         break;
 
     case EXCEPTION_FLT_DIVIDE_BY_ZERO:
-        printf("EXCEPTION_FLT_DIVIDE_BY_ZERO (Division de punto flotante por cero)");
+        Imprimir("EXCEPTION_FLT_DIVIDE_BY_ZERO (Division de punto flotante por cero)", NULL);
         break;
 
     case EXCEPTION_FLT_INEXACT_RESULT:
-        printf("EXCEPTION_FLT_INEXACT_RESULT (Resultado inexacto de punto flotante)");
+        Imprimir("EXCEPTION_FLT_INEXACT_RESULT (Resultado inexacto de punto flotante)", NULL);
         break;
 
     case EXCEPTION_FLT_INVALID_OPERATION:
-        printf("EXCEPTION_FLT_INVALID_OPERATION (Operacion invalida de punto flotante)");
+        Imprimir("EXCEPTION_FLT_INVALID_OPERATION (Operacion invalida de punto flotante)", NULL);
         break;
 
     case EXCEPTION_FLT_OVERFLOW:
-        printf("EXCEPTION_FLT_OVERFLOW (Desbordamiento de punto flotante)");
+        Imprimir("EXCEPTION_FLT_OVERFLOW (Desbordamiento de punto flotante)", NULL);
         break;
 
     case EXCEPTION_FLT_STACK_CHECK:
-        printf("EXCEPTION_FLT_STACK_CHECK (Desbordamiento o corrupcion de la pila de punto flotante)");
+        Imprimir("EXCEPTION_FLT_STACK_CHECK (Desbordamiento o corrupcion de la pila de punto flotante)", NULL);
         break;
 
     case EXCEPTION_FLT_UNDERFLOW:
-        printf("EXCEPTION_FLT_UNDERFLOW (Subdesbordamiento de punto flotante)");
+        Imprimir("EXCEPTION_FLT_UNDERFLOW (Subdesbordamiento de punto flotante)", NULL);
         break;
 
     case EXCEPTION_ILLEGAL_INSTRUCTION:
-        printf("EXCEPTION_ILLEGAL_INSTRUCTION (Instruccion ilegal)");
+        Imprimir("EXCEPTION_ILLEGAL_INSTRUCTION (Instruccion ilegal)", NULL);
         break;
 
     case EXCEPTION_IN_PAGE_ERROR:
-        printf("EXCEPTION_IN_PAGE_ERROR (Error al cargar una pagina de memoria)");
+        Imprimir("EXCEPTION_IN_PAGE_ERROR (Error al cargar una pagina de memoria)", NULL);
         break;
 
     case EXCEPTION_INT_DIVIDE_BY_ZERO:
-        printf("EXCEPTION_INT_DIVIDE_BY_ZERO (Division entera por cero)");
+        Imprimir("EXCEPTION_INT_DIVIDE_BY_ZERO (Division entera por cero)", NULL);
         break;
 
     case EXCEPTION_INT_OVERFLOW:
-        printf("EXCEPTION_INT_OVERFLOW (Desbordamiento de una operacion entera)");
+        Imprimir("EXCEPTION_INT_OVERFLOW (Desbordamiento de una operacion entera)", NULL);
         break;
 
     case EXCEPTION_INVALID_DISPOSITION:
-        printf("EXCEPTION_INVALID_DISPOSITION (Disposicion de excepcion invalida)");
+        Imprimir("EXCEPTION_INVALID_DISPOSITION (Disposicion de excepcion invalida)", NULL);
         break;
 
     case EXCEPTION_NONCONTINUABLE_EXCEPTION:
-        printf("EXCEPTION_NONCONTINUABLE_EXCEPTION (Excepcion no continuable)");
+        Imprimir("EXCEPTION_NONCONTINUABLE_EXCEPTION (Excepcion no continuable)", NULL);
         break;
 
     case EXCEPTION_PRIV_INSTRUCTION:
-        printf("EXCEPTION_PRIV_INSTRUCTION (Instruccion privilegiada)");
+        Imprimir("EXCEPTION_PRIV_INSTRUCTION (Instruccion privilegiada)", NULL);
         break;
 
     case EXCEPTION_SINGLE_STEP:
-        printf("EXCEPTION_SINGLE_STEP (Ejecucion paso a paso)");
+        Imprimir("EXCEPTION_SINGLE_STEP (Ejecucion paso a paso)", NULL);
         break;
 
     case EXCEPTION_STACK_OVERFLOW:
-        printf("EXCEPTION_STACK_OVERFLOW (Desbordamiento de la pila)");
+        Imprimir("EXCEPTION_STACK_OVERFLOW (Desbordamiento de la pila)", NULL);
         break;
     
     case DBG_CONTROL_C:
-        printf("DBG_CONTROL_C (se precionó Ctrl + C durante su ejecución)");
+        Imprimir("DBG_CONTROL_C (se precionó Ctrl + C durante su ejecución)", NULL);
         break;
 
     default:
-        printf("Excepcion desconocida");
+        Imprimir("Excepcion desconocida", NULL);
         break;
     }
 }
